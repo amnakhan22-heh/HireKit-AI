@@ -84,3 +84,69 @@ class InterviewKit(models.Model):
             str: The role title followed by the UUID in parentheses.
         """
         return f"{self.role_title} ({self.id})"
+
+
+class People(models.Model):
+    """
+    Represent a person involved in the hiring process (candidate, interviewer, or hiring manager).
+
+    Stores contact details, role within hiring, optional current title and notes,
+    and optional associations to an ``InterviewKit`` and the user who created the record.
+
+    Attributes:
+        id (UUID): Auto-generated UUID primary key.
+        name (str): Full name of the person.
+        email (str): Unique email address.
+        phone (str): Optional phone number.
+        role (str): Role choice (``candidate``, ``interviewer``, or ``hiring_manager``).
+        title (str): Optional job or professional title.
+        notes (str): Optional free-text notes.
+        kit (InterviewKit): Optional ForeignKey to a related interview kit.
+        created_by (User): Optional ForeignKey to the Django user who added the record.
+        created_at (datetime): Auto-set timestamp on creation, in UTC.
+        updated_at (datetime): Auto-updated timestamp on modification, in UTC.
+    """
+
+    ROLE_CHOICES = [
+        ("candidate", "Candidate"),
+        ("interviewer", "Interviewer"),
+        ("hiring_manager", "Hiring Manager"),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=255)
+    email = models.EmailField(unique=True)
+    phone = models.CharField(max_length=50, blank=True)
+    role = models.CharField(max_length=50, choices=ROLE_CHOICES, default="candidate")
+    title = models.CharField(max_length=255, blank=True)
+    notes = models.TextField(blank=True)
+    kit = models.ForeignKey(
+        InterviewKit,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="people",
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="people",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Person"
+        verbose_name_plural = "People"
+
+    def __str__(self):
+        """
+        Return a human-readable representation of the person.
+
+        Returns:
+            str: The person's name followed by their email in parentheses.
+        """
+        return f"{self.name} ({self.email})"
